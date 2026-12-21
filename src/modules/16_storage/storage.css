@@ -9,7 +9,8 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  min-height: clamp(560px, 78vh, 780px);
+  height: clamp(560px, 78dvh, 780px);
+  min-height: 0;
   border-radius: 18px;
   overflow: hidden;
   display: flex;
@@ -154,6 +155,13 @@
 }
 
 @media (max-width: 768px) {
+  .win11-desktop-shell,
+  .win11-desktop {
+    height: calc(100dvh - 20px);
+    min-height: 0;
+    border-radius: 12px;
+  }
+
   .win11-desktop-icons,
   .desktop-icons-area {
     flex-direction: row;
@@ -163,6 +171,57 @@
     overflow-x: hidden;
     overflow-y: auto;
     gap: 10px;
+  }
+
+  .win11-explorer-window {
+    inset: 6px;
+    border-radius: 10px;
+  }
+
+  .win11-window-titlebar,
+  .win11-explorer-navrow,
+  .win11-command-bar,
+  .win11-strength-bar,
+  .win11-recycle-bar {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .win11-address-bar {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .win11-explorer-search {
+    width: 100%;
+  }
+
+  .win11-command-bar,
+  .win11-cmd-group {
+    align-items: stretch;
+  }
+
+  .win11-cmd-group {
+    width: 100%;
+  }
+
+  .win11-cmd-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .win11-explorer-body {
+    padding: 10px;
+  }
+
+  .win11-explorer-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  }
+
+  .win11-start-menu {
+    left: 8px;
+    bottom: 52px;
+    width: calc(100% - 16px);
   }
 }
 
@@ -901,6 +960,52 @@
 
   .win11-clock {
     font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .win11-taskbar-search,
+  .win11-sync-pill {
+    display: none;
+  }
+
+  .win11-taskbar {
+    gap: 3px;
+    padding: 0 5px;
+  }
+
+  .win11-taskbar-tray {
+    gap: 4px;
+  }
+
+  .win11-start-btn,
+  .win11-task-app-btn {
+    padding: 0 7px;
+  }
+
+  .win11-explorer-window {
+    inset: 4px;
+  }
+
+  .win11-window-titlebar {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .win11-window-controls {
+    gap: 2px;
+  }
+
+  .win11-win-ctrl-btn {
+    width: 28px;
+  }
+
+  .win11-explorer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .win11-explorer-card {
+    min-width: 0;
   }
 }
 
