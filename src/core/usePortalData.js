@@ -944,12 +944,20 @@ export default function usePortalData({ districtId = "", districtName = "" } = {
     try {
       let file;
       if (window.showOpenFilePicker) {
-        const [handle] = await window.showOpenFilePicker({
-          types: [{ description: "Excel Files", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx", ".xls"] } }]
-        });
-        fileHandleRef.current = handle;
-        file = await handle.getFile();
-      } else {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            types: [{ description: "Excel Files", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx", ".xls"] } }]
+          });
+          fileHandleRef.current = handle;
+          file = await handle.getFile();
+        } catch (error) {
+          if (error.name === "AbortError") throw error;
+          if (error.name !== "SecurityError" && error.name !== "NotAllowedError") throw error;
+          file = null;
+        }
+      }
+      if (!file) {
+        fileHandleRef.current = null;
         const input = document.createElement("input");
         input.type = "file";
         input.accept = ".xlsx,.xls";
