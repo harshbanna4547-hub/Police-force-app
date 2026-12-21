@@ -6,7 +6,11 @@ import { filterEmployeesByGender, matchesEmployeeSearch } from "../../forceLogic
 import { appendRowToSheet, formatDateOnly } from "../../shared/commonFunctions";
 import { exportTableToExcel, exportTableToPdfOrPrint, exportTableToWord } from "../../utils/exportHelper";
 import { openDriveVaultDB } from "../../utils/vaultStorage";
-import { renderTrainingDocument, TRAINING_DOCUMENTS } from "./trainingTemplates";
+import {
+  renderTrainingDocument,
+  TRAINING_DOCUMENTS,
+  TRAINING_LETTER_SETS
+} from "./trainingTemplates";
 import {
   buildCourseWiseTrainingSummary,
   buildInstituteWiseTrainingSummary,
@@ -159,8 +163,15 @@ export default function TrainingModule({
   const [institute, setInstitute] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
-  const [documentType, setDocumentType] = useState("WIRELESS");
+  const [documentType, setDocumentType] = useState("NOMINATION_FORWARDING");
   const [documentInstructions, setDocumentInstructions] = useState("");
+  const [letterSet, setLetterSet] = useState("RPTC_PTS");
+  const [officeOrderNo, setOfficeOrderNo] = useState("");
+  const [letterDate, setLetterDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [referenceText, setReferenceText] = useState("");
+  const [recipientText, setRecipientText] = useState("");
+  const [reportingTime, setReportingTime] = useState("10:00 AM");
+  const [trainingMode, setTrainingMode] = useState("Offline");
   const [orderNo, setOrderNo] = useState("");
   const [orderDate, setOrderDate] = useState("");
   const [saving, setSaving] = useState(false);
@@ -354,6 +365,19 @@ export default function TrainingModule({
       FROM_DATE: fromDate,
       TO_DATE: toDate,
       CATEGORY: nominationSubTab,
+      DOCUMENT_TYPE: documentType,
+      LETTER_SET: letterSet,
+      OFFICE_ORDER_NO: officeOrderNo.trim(),
+      LETTER_DATE: letterDate,
+      REFERENCE_TEXT: referenceText.trim(),
+      RECIPIENT_TEXT: recipientText.trim(),
+      REPORTING_TIME: reportingTime.trim(),
+      TRAINING_MODE: trainingMode,
+      RECENT_TRAINING: recentHistory.map((row) =>
+        `${row.COURSE_NAME} (${formatDateOnly(row.FROM_DATE)}–${formatDateOnly(row.TO_DATE)})`
+      ).join(", ") || "कोई रिकॉर्ड नहीं",
+      OTHER_NOMINATION: documentInstructions.trim() || "नहीं",
+      INSTRUCTIONS: documentInstructions.trim(),
       STATUS: "PENDING",
       NOMINATED_AT: new Date().toISOString().slice(0, 10),
       _uid: employee._uid
@@ -369,10 +393,10 @@ export default function TrainingModule({
     const nomination = makeNominationPayload();
     const html = renderTrainingDocument(documentType, nomination, documentInstructions);
     const safeCourse = course.replace(/[^\w-]+/g, "_") || "Training";
-    const fileName = `${String(nomination["BELT NO"] || "Employee")}_${documentType}_${safeCourse}_${Date.now()}.html`;
+    const fileName = `${String(nomination["BELT NO"] || "Employee")}_${documentType}_${safeCourse}_${nomination.NOMINATED_AT}.html`;
     try {
       await saveTrainingFileToVault(activeProfile, nominationSubTab, fileName, html);
-      if (documentType === "WIRELESS" || documentType === "DISPATCH") {
+      if (["WIRELESS", "DISPATCH", "NOMINATION_FORWARDING"].includes(documentType)) {
         setAllSheets((prev) => ({
           ...prev,
           Training_Nominations: [...(prev.Training_Nominations || []), nomination]
@@ -386,6 +410,9 @@ export default function TrainingModule({
       setFromDate("");
       setToDate("");
       setDocumentInstructions("");
+      setOfficeOrderNo("");
+      setReferenceText("");
+      setRecipientText("");
     } catch (error) {
       window.alert(`नामांकन आदेश Storage Vault में सुरक्षित नहीं हो सका: ${error.message}`);
     } finally {
@@ -1302,10 +1329,29 @@ export default function TrainingModule({
                         <select value={documentType} onChange={(event) => setDocumentType(event.target.value)} aria-label="Training document type">
                           {TRAINING_DOCUMENTS.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
                         </select>
+                        {documentType === "NOMINATION_FORWARDING" && (
+                          <select value={letterSet} onChange={(event) => setLetterSet(event.target.value)} aria-label="Training letter set">
+                            {TRAINING_LETTER_SETS.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
+                          </select>
+                        )}
                         <input required value={course} onChange={(event) => setCourse(event.target.value)} placeholder={english ? "Course / Subject" : "प्रशिक्षण विषय / कोर्स"} />
                         <input required value={institute} onChange={(event) => setInstitute(event.target.value)} placeholder={english ? "Institute Name" : "संस्थान का नाम"} />
                         <label>{english ? "From" : "कब से"} <input required type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
                         <label>{english ? "To" : "कब तक"} <input required type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} /></label>
+                        {documentType === "NOMINATION_FORWARDING" && (
+                          <>
+                            <input required value={officeOrderNo} onChange={(event) => setOfficeOrderNo(event.target.value)} placeholder={english ? "Office Order No." : "कार्यालय क्रमांक"} />
+                            <label>{english ? "Letter Date" : "पत्र दिनांक"} <input required type="date" value={letterDate} onChange={(event) => setLetterDate(event.target.value)} /></label>
+                            <input required value={recipientText} onChange={(event) => setRecipientText(event.target.value)} placeholder={english ? "To / Recipient" : "प्रति / संबोधित"} />
+                            <input required value={referenceText} onChange={(event) => setReferenceText(event.target.value)} placeholder={english ? "Reference letter / order" : "संदर्भ पत्र / आदेश"} />
+                            <input value={reportingTime} onChange={(event) => setReportingTime(event.target.value)} placeholder={english ? "Reporting Time" : "रिपोर्टिंग समय"} />
+                            <select value={trainingMode} onChange={(event) => setTrainingMode(event.target.value)} aria-label="Training mode">
+                              <option value="Offline">Offline</option>
+                              <option value="Online">Online</option>
+                              <option value="Hybrid">Hybrid</option>
+                            </select>
+                          </>
+                        )}
                         {documentType !== "WIRELESS" && (
                           <input value={documentInstructions} onChange={(event) => setDocumentInstructions(event.target.value)} placeholder={english ? "Reason / Amendment / Instructions" : "कारण / संशोधन / अतिरिक्त निर्देश"} />
                         )}
