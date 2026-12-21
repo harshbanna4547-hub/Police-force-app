@@ -92,15 +92,15 @@ function extractEmployeeName(text) {
 export function parseTrainingLetterText(rawText) {
   const raw = normalizeText(rawText);
   const text = raw.split("\n").map((line) => devToHindi(line)).join("\n");
-  const dateRange = extractDateRange(text);
-  const employeeName = extractEmployeeName(text);
-  const officeOrder = text.match(/(?:क्रमांक|Order No|Letter No|Office Order)\s*[:\-–—]?\s*([^\s\n]+)/i)?.[1] || "";
-  const letterDateMatch = text.match(/(?:दिनांक|Date)\s*[:\-–—]?\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/i);
-  const recipient = extractLabelValue(text, ["प्रति", "To"]);
-  const reference = extractLabelValue(text, ["संदर्भ", "Reference", "Reference Letter"]);
-  const reportingTime = text.match(/(?:समय|Time|Reporting)\s*[:\-–—]?\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:AM|PM| बजे)?)/i)?.[1] || "";
-  const course = extractCourse(text);
-  const institute = extractInstitute(text);
+  const dateRange = extractDateRange(raw);
+  const employeeName = extractEmployeeName(text) || extractEmployeeName(raw);
+  const officeOrder = raw.match(/(?:क्रमांक|Order No|Letter No|Office Order)\s*[:\-–—]?\s*([^\s\n]+)/i)?.[1] || "";
+  const letterDateMatch = raw.match(/(?:दिनांक|Date)\s*[:\-–—]?\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/i);
+  const recipient = extractLabelValue(raw, ["प्रति", "To"]) || extractLabelValue(text, ["प्रति", "To"]);
+  const reference = extractLabelValue(raw, ["संदर्भ", "Reference", "Reference Letter"]) || extractLabelValue(text, ["संदर्भ", "Reference", "Reference Letter"]);
+  const reportingTime = raw.match(/(?:समय|Time|Reporting)\s*[:\-–—]?\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:AM|PM| बजे)?)/i)?.[1] || "";
+  const course = extractCourse(raw) || extractCourse(text);
+  const institute = extractInstitute(raw) || extractInstitute(text);
 
   return {
     employeeName,
@@ -114,7 +114,7 @@ export function parseTrainingLetterText(rawText) {
     referenceText: reference,
     recipientText: recipient,
     reportingTime: cleanCaptured(reportingTime),
-    trainingMode: inferTrainingMode(text),
+    trainingMode: inferTrainingMode(`${raw}\n${text}`),
     letterSet: inferLetterSet(`${raw}\n${text}`),
     detectedFields: [
       employeeName && "employee",
