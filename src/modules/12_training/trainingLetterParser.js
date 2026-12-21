@@ -31,7 +31,7 @@ function cleanCaptured(value) {
 
 function extractLabelValue(text, labels) {
   const labelPattern = labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const match = text.match(new RegExp(`(?:${labelPattern})\\s*[:\\-–—]?\\s*([^\\n]{2,180}?)(?=\\s*(?:दिनांक|Date|प्रति|संदर्भ|Reference|$))`, "i"));
+  const match = text.match(new RegExp(`(?:${labelPattern})\\s*[:\\-–—]?\\s*([^\\n]{2,180})`, "i"));
   return cleanCaptured(match?.[1]);
 }
 
@@ -94,7 +94,7 @@ export function parseTrainingLetterText(rawText) {
   const text = raw.split("\n").map((line) => devToHindi(line)).join("\n");
   const dateRange = extractDateRange(text);
   const employeeName = extractEmployeeName(text);
-  const officeOrder = extractLabelValue(text, ["क्रमांक", "Order No", "Letter No", "Office Order"]);
+  const officeOrder = text.match(/(?:क्रमांक|Order No|Letter No|Office Order)\s*[:\-–—]?\s*([^\s\n]+)/i)?.[1] || "";
   const letterDateMatch = text.match(/(?:दिनांक|Date)\s*[:\-–—]?\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/i);
   const recipient = extractLabelValue(text, ["प्रति", "To"]);
   const reference = extractLabelValue(text, ["संदर्भ", "Reference", "Reference Letter"]);
@@ -115,7 +115,7 @@ export function parseTrainingLetterText(rawText) {
     recipientText: recipient,
     reportingTime: cleanCaptured(reportingTime),
     trainingMode: inferTrainingMode(text),
-    letterSet: inferLetterSet(text),
+    letterSet: inferLetterSet(`${raw}\n${text}`),
     detectedFields: [
       employeeName && "employee",
       course && "course",
