@@ -134,7 +134,15 @@ export default function PortalModuleContent({
       language
     },
     BHARTI: { records, setRecords, allSheets, setAllSheets, language },
-    TRAINING: { records, allSheets, setAllSheets, activeProfile, language },
+    TRAINING: {
+      records,
+      allSheets,
+      setAllSheets,
+      activeProfile,
+      fileName,
+      onDirectExcelConnect: portalData.onDirectExcelConnect,
+      language
+    },
     LEAVE: { records, plLeaveRows, setPlLeaveRows, allSheets, setAllSheets, activeProfile, language },
     INCREMENT: { records, allSheets, setAllSheets, language },
     ACP: { records, allSheets, setAllSheets, language },

@@ -115,6 +115,8 @@ export default function TrainingModule({
   allSheets = {},
   setAllSheets,
   activeProfile = "District",
+  fileName = "",
+  onDirectExcelConnect,
   initialTab = "ALL_RECORDS",
   singleTabMode = false,
   language = "hi"
@@ -162,6 +164,7 @@ export default function TrainingModule({
   const [orderNo, setOrderNo] = useState("");
   const [orderDate, setOrderDate] = useState("");
   const [saving, setSaving] = useState(false);
+  const [masterUploading, setMasterUploading] = useState(false);
 
   // [IGOT, WOMEN & DTC STATE]
   const [reportMonth, setReportMonth] = useState(new Date().toISOString().slice(0, 7));
@@ -650,6 +653,16 @@ export default function TrainingModule({
     ? (TRAINING_SUBTABS.find((t) => t.id === trainingSubTab)?.[english ? "en" : "hi"] || (english ? "Training Records" : "प्रशिक्षण रिकॉर्ड"))
     : (NOMINATION_SUBTABS.find((t) => t.id === nominationSubTab)?.[english ? "en" : "hi"] || (english ? "Nomination" : "नामांकन"));
 
+  const handleMasterUpload = async () => {
+    if (!onDirectExcelConnect || masterUploading) return;
+    setMasterUploading(true);
+    try {
+    await onDirectExcelConnect();
+    } finally {
+    setMasterUploading(false);
+    }
+  };
+
   return (
     <div className="training-module">
       {/* === TOP UNIFIED MODULE HEADER TOOLBAR === */}
@@ -665,6 +678,35 @@ export default function TrainingModule({
         fileName={`Training_${primaryTab}_${primaryTab === "TRAINING" ? trainingSubTab : nominationSubTab}`}
         language={language}
       />
+
+      {onDirectExcelConnect && (
+        <section className="training-master-sheet-bar" aria-label={english ? "Training master sheet" : "प्रशिक्षण मास्टर शीट"}>
+          <div className="training-master-sheet-copy">
+            <span className="training-master-sheet-icon" aria-hidden="true">📂</span>
+            <div>
+              <strong>{english ? "Training Master Sheet" : "प्रशिक्षण मास्टर शीट"}</strong>
+              <span>
+                {fileName
+                  ? `${english ? "Loaded" : "लोड"}: ${fileName}`
+                  : (english ? "Upload the district master Excel file" : "जिला मास्टर Excel फ़ाइल अपलोड करें")}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="training-master-upload-btn"
+            onClick={handleMasterUpload}
+            disabled={masterUploading}
+            aria-busy={masterUploading}
+          >
+            {masterUploading
+              ? (english ? "Opening…" : "खोल रहे हैं…")
+              : fileName
+                ? (english ? "Replace Master Sheet" : "मास्टर शीट बदलें")
+                : (english ? "Upload Master Sheet" : "मास्टर शीट अपलोड करें")}
+          </button>
+        </section>
+      )}
 
       {/* === PRIMARY 2 TABS: 1. TRAINING | 2. NOMINATION (Hidden in singleTabMode) === */}
       {!singleTabMode && (
