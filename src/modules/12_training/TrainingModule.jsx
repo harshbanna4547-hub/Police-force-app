@@ -716,9 +716,9 @@ export default function TrainingModule({
 
       const query = parsed.employeeName || parsed.beltNo || "";
       setEmployeeQuery(query);
-      const normalizedQuery = query.toLocaleLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/g, "");
+      const normalizedQuery = query.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
       const matchedEmployee = genderFilteredRecords.find((row) => {
-        const name = String(row.NAME || "").toLocaleLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/g, "");
+        const name = String(row.NAME || "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
         const belt = String(row["BELT NO"] || row["BELT NO."] || row.BELT_NO || "");
         return Boolean(normalizedQuery) && (
           name === normalizedQuery

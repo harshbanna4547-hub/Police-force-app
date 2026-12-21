@@ -31,7 +31,7 @@ function cleanCaptured(value) {
 
 function extractLabelValue(text, labels) {
   const labelPattern = labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const match = text.match(new RegExp(`(?:${labelPattern})\\s*[:\\-–—]?\\s*([^\\n]{2,180})`, "i"));
+  const match = text.match(new RegExp(`(?:${labelPattern})\\s*[:\\-–—]?\\s*([^\\n]{2,180}?)(?=\\s*(?:दिनांक|Date|प्रति|संदर्भ|Reference|$))`, "i"));
   return cleanCaptured(match?.[1]);
 }
 
@@ -85,13 +85,13 @@ function inferTrainingMode(text) {
 }
 
 function extractEmployeeName(text) {
-  const match = text.match(/(?:नाम(?:\s*(?:अधिकारी|कर्मचारी|vf/kdkjh|deZpkjh))?|Name of (?:Officer|Employee)|Officer Name)\s*[:\-–—]?\s*([^\n]{2,100})/i);
+  const match = text.match(/(?:नाम(?:\s*(?:अधिकारी|कर्मचारी|vf\/kdkjh|deZpkjh))?|Name of (?:Officer|Employee)|Officer Name)\s*[:\-–—]?\s*([^\n]{2,100})/i);
   return cleanCaptured(match?.[1]);
 }
 
 export function parseTrainingLetterText(rawText) {
   const raw = normalizeText(rawText);
-  const text = devToHindi(raw);
+  const text = raw.split("\n").map((line) => devToHindi(line)).join("\n");
   const dateRange = extractDateRange(text);
   const employeeName = extractEmployeeName(text);
   const officeOrder = extractLabelValue(text, ["क्रमांक", "Order No", "Letter No", "Office Order"]);
@@ -104,7 +104,7 @@ export function parseTrainingLetterText(rawText) {
 
   return {
     employeeName,
-    beltNo: extractLabelValue(text, ["बेल्ट नं", "Belt No", "Constable No", "कानि."]),
+    beltNo: extractLabelValue(text, ["बेल्ट नं.", "बेल्ट नं", "Belt No.", "Belt No", "Constable No", "कानि."]),
     course,
     institute,
     fromDate: dateRange.fromDate,
