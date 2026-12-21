@@ -573,6 +573,34 @@
   margin: 16px 0 8px;
 }
 
+.training-letter-preview-modal {
+  width: min(980px, 100%);
+  max-height: 92vh;
+  display: grid;
+  grid-template-rows: auto minmax(300px, 1fr) auto;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 18px;
+  background: var(--surface-raised, #ffffff);
+  box-shadow: 0 20px 60px rgb(15 23 42 / 25%);
+}
+
+.training-letter-preview-frame {
+  width: 100%;
+  height: min(70vh, 760px);
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.training-letter-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .training-detail-modal .training-add-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -601,6 +629,20 @@
   .training-pdf-upload-btn {
     width: 100%;
     text-align: center;
+  }
+
+  .training-letter-preview-modal {
+    max-height: 96vh;
+    padding: 12px;
+  }
+
+  .training-letter-preview-frame {
+    height: 65vh;
+  }
+
+  .training-letter-preview-actions {
+    display: grid;
+    grid-template-columns: 1fr;
   }
 }
 

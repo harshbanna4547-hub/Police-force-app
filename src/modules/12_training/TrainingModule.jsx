@@ -179,6 +179,7 @@ export default function TrainingModule({
   const [masterUploading, setMasterUploading] = useState(false);
   const [pdfParsing, setPdfParsing] = useState(false);
   const [pdfImportStatus, setPdfImportStatus] = useState("");
+  const [previewDocument, setPreviewDocument] = useState(null);
 
   // [IGOT, WOMEN & DTC STATE]
   const [reportMonth, setReportMonth] = useState(new Date().toISOString().slice(0, 7));
@@ -387,26 +388,32 @@ export default function TrainingModule({
     };
   };
 
-  const handleGenerateNomination = async (event) => {
+  const handleGenerateNomination = (event) => {
     event.preventDefault();
     if (!employee || !course.trim() || !institute.trim() || invalidTrainingRange) return;
     if (documentType === "WIRELESS" && (alreadyCompleted || dateClash)) return;
 
-    setSaving(true);
     const nomination = makeNominationPayload();
     const html = renderTrainingDocument(documentType, nomination, documentInstructions);
     const safeCourse = course.replace(/[^\w-]+/g, "_") || "Training";
     const fileName = `${String(nomination["BELT NO"] || "Employee")}_${documentType}_${safeCourse}_${nomination.NOMINATED_AT}.html`;
+    setPreviewDocument({ html, fileName, nomination });
+  };
+
+  const handleSavePreview = async () => {
+    if (!previewDocument) return;
+    setSaving(true);
     try {
-      await saveTrainingFileToVault(activeProfile, nominationSubTab, fileName, html);
-      if (["WIRELESS", "DISPATCH", "NOMINATION_FORWARDING"].includes(documentType)) {
+      await saveTrainingFileToVault(activeProfile, nominationSubTab, previewDocument.fileName, previewDocument.html);
+      if (["WIRELESS", "DISPATCH", "NOMINATION_FORWARDING"].includes(previewDocument.nomination.DOCUMENT_TYPE)) {
         setAllSheets((prev) => ({
           ...prev,
-          Training_Nominations: [...(prev.Training_Nominations || []), nomination]
+          Training_Nominations: [...(prev.Training_Nominations || []), previewDocument.nomination]
         }));
         setNominationStage("PENDING");
       }
-      openOrDownloadHtml(html, fileName, documentType !== "WIRELESS");
+      openOrDownloadHtml(previewDocument.html, previewDocument.fileName, false);
+      setPreviewDocument(null);
       setEmployee(null);
       setEmployeeQuery("");
       setCourse("");
@@ -1428,7 +1435,7 @@ export default function TrainingModule({
                           className="training-btn-primary"
                           disabled={saving || invalidTrainingRange || (documentType === "WIRELESS" && (alreadyCompleted || dateClash))}
                         >
-                          {saving ? (english ? "Saving…" : "सेव हो रहा है…") : (english ? "📨 Generate Order & Auto-Save to Vault" : "📨 आदेश बनाएं व Storage Vault में सेव करें")}
+                          {english ? "👁️ Generate & Preview Letter" : "👁️ पत्र बनाएं व Preview देखें"}
                         </button>
                       </form>
                     </>
@@ -1698,6 +1705,56 @@ export default function TrainingModule({
             </section>
           )}
         </>
+      )}
+
+      {previewDocument && (
+        <div
+          className="training-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviewDocument(null);
+          }}
+        >
+          <section className="training-letter-preview-modal" role="dialog" aria-modal="true" aria-labelledby="training-letter-preview-title">
+            <div className="training-section-heading">
+              <h3 id="training-letter-preview-title" className="training-section-title">
+                {english ? "Letter Preview" : "पत्र Preview"}
+              </h3>
+              <button type="button" className="training-btn-secondary" onClick={() => setPreviewDocument(null)} aria-label="Close letter preview">
+                ✕
+              </button>
+            </div>
+            <iframe
+              className="training-letter-preview-frame"
+              title={english ? "Generated training letter preview" : "जनरेट प्रशिक्षण पत्र Preview"}
+              srcDoc={previewDocument.html}
+              sandbox=""
+            />
+            <div className="training-letter-preview-actions">
+              <button
+                type="button"
+                className="training-btn-primary"
+                disabled={saving}
+                onClick={handleSavePreview}
+              >
+                {saving
+                  ? (english ? "Saving…" : "सेव हो रहा है…")
+                  : (english ? "💾 Save to Vault & Download" : "💾 Vault में सेव करें व Download")}
+              </button>
+              <button
+                type="button"
+                className="training-btn-secondary"
+                disabled={saving}
+                onClick={() => openOrDownloadHtml(previewDocument.html, previewDocument.fileName, true)}
+              >
+                🖨️ {english ? "Print" : "Print करें"}
+              </button>
+              <button type="button" className="training-btn-secondary" onClick={() => setPreviewDocument(null)}>
+                {english ? "Edit Form" : "फ़ॉर्म बदलें"}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
 
       {/* =====================================================================
