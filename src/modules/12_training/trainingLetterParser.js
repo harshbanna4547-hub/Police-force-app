@@ -31,7 +31,7 @@ function cleanCaptured(value) {
 
 function extractLabelValue(text, labels) {
   const labelPattern = labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const match = text.match(new RegExp(`(?:${labelPattern})\\s*[:\\-–—]?\\s*([^\\n]{2,180})`, "i"));
+  const match = text.match(new RegExp(`(?:^|\\n)(?:${labelPattern})\\s*[:\\-–—]?\\s*([^\\n]{2,180})`, "mi"));
   return cleanCaptured(match?.[1]);
 }
 
@@ -41,9 +41,11 @@ function extractCourse(text) {
     /(?:Course|Training|Programme|Program|Workshop|Seminar|Webinar|ToT)\s*(?:on|for)?\s*[“"']?\s*(.+?)[”"']?\s*(?:Date|दिनांक|Duration|$)/i,
     /(?:Training Course|Training Programme|Course)\s*(?:on|for)?\s*[“"']?\s*(.+?)[”"']?\s*(?:Date|दिनांक|$)/i
   ];
-  for (const pattern of patterns) {
-    const match = text.match(pattern);
-    if (match?.[1]) return cleanCaptured(match[1]);
+  for (const line of text.split("\n")) {
+    for (const pattern of patterns) {
+      const match = line.match(pattern);
+      if (match?.[1]) return cleanCaptured(match[1]);
+    }
   }
   return "";
 }
@@ -95,7 +97,8 @@ export function parseTrainingLetterText(rawText) {
   const dateRange = extractDateRange(raw);
   const employeeName = extractEmployeeName(text) || extractEmployeeName(raw);
   const officeOrder = raw.match(/(?:क्रमांक|Order No|Letter No|Office Order)\s*[:\-–—]?\s*([^\s\n]+)/i)?.[1] || "";
-  const letterDateMatch = raw.match(/(?:दिनांक|Date)\s*[:\-–—]?\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/i);
+  const letterDateMatch = raw.match(/(?:Letter Date|दिनांक)\s*[:\-–—]?\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/i)
+    || raw.match(/(?:Date)\s*[:\-–—]?\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})/i);
   const recipient = extractLabelValue(raw, ["प्रति", "To"]) || extractLabelValue(text, ["प्रति", "To"]);
   const reference = extractLabelValue(raw, ["संदर्भ", "Reference", "Reference Letter"]) || extractLabelValue(text, ["संदर्भ", "Reference", "Reference Letter"]);
   const reportingTime = raw.match(/(?:समय|Time|Reporting)\s*[:\-–—]?\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:AM|PM| बजे)?)/i)?.[1] || "";
@@ -104,7 +107,8 @@ export function parseTrainingLetterText(rawText) {
 
   return {
     employeeName,
-    beltNo: extractLabelValue(text, ["बेल्ट नं.", "बेल्ट नं", "Belt No.", "Belt No", "Constable No", "कानि."]),
+    beltNo: extractLabelValue(raw, ["Belt No.", "Belt No", "Constable No"])
+      || extractLabelValue(text, ["बेल्ट नं.", "बेल्ट नं", "Belt No.", "Belt No", "Constable No", "कानि."]),
     course,
     institute,
     fromDate: dateRange.fromDate,

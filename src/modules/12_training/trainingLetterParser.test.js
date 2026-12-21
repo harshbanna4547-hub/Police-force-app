@@ -22,3 +22,29 @@ test("parses a standard training nomination PDF text", () => {
   assert.equal(parsed.letterDate, "2026-12-21");
   assert.equal(parsed.officeOrderNo, "P-11/2026");
 });
+
+test("parses PDF lines with English labels and intervening fields", () => {
+  const parsed = parseTrainingLetterText(`
+Course on HCM RIPA
+Institute : RIPA Jaipur
+Date : 01-02-2027 to 10-02-2027
+Name of Officer : TEST EMPLOYEE
+Belt No. : 1234
+Office Order : 123/2027
+Letter Date : 01-01-2027
+Reference : REF-123
+To : Director
+Reporting Time : 10:00 AM
+  `);
+
+  assert.equal(parsed.course, "HCM RIPA");
+  assert.equal(parsed.institute, "RIPA Jaipur");
+  assert.equal(parsed.employeeName, "TEST EMPLOYEE");
+  assert.equal(parsed.beltNo, "1234");
+  assert.equal(parsed.fromDate, "2027-02-01");
+  assert.equal(parsed.toDate, "2027-02-10");
+  assert.equal(parsed.letterDate, "2027-01-01");
+  assert.equal(parsed.referenceText, "REF-123");
+  assert.equal(parsed.recipientText, "Director");
+  assert.equal(parsed.reportingTime, "10:00 AM");
+});
