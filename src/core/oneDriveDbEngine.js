@@ -1,4 +1,5 @@
 import { getOfficeServerConfig } from "./lanSyncClient.js";
+import { getPortalMicrosoftAccessToken } from "./microsoftAccountAuth.js";
 import { getDistrictStorageBackupFolderId } from "../utils/vaultStorage.js";
 
 const SYNC_API = "/api/onedrive-sync";
@@ -47,7 +48,8 @@ async function requestSyncApi(resource, district, {
   fileId,
   responseType = "json"
 } = {}) {
-  const { token } = getOfficeServerConfig();
+  const { token: officeToken } = getOfficeServerConfig();
+  const authToken = getPortalMicrosoftAccessToken() || officeToken;
   const query = new URLSearchParams({ resource, district: normalizeDistrict(district) });
   if (fileId) query.set("fileId", fileId);
   const controller = new AbortController();
@@ -57,7 +59,7 @@ async function requestSyncApi(resource, district, {
     response = await fetch(`${SYNC_API}?${query}`, {
       method,
       headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         ...(contentType ? { "Content-Type": contentType } : {}),
         ...(fileName ? { "X-File-Name": encodeURIComponent(fileName) } : {}),
         ...(fileType ? { "X-File-Type": fileType } : {}),

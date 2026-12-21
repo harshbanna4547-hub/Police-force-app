@@ -8,6 +8,11 @@ import usePortalData from "./core/usePortalData";
 import { MODULES_CONFIG } from "./modules/moduleRegistry.js";
 import { createDistrictSelection } from "./core/districtAuth.js";
 import { hasPendingPkceCallback } from "./modules/17_dev_services/pkceAuth.js";
+import MicrosoftAccountAuthGate from "./core/MicrosoftAccountAuthGate";
+import {
+  clearPortalAuthSession,
+  readPortalAuthSession
+} from "./core/microsoftAccountAuth.js";
 
 const DEFAULT_DISTRICT = { id: "CHITTORGARH", name: "Chittorgarh" };
 const ACTIVE_DISTRICT_STORAGE_KEY = "police_active_district";
@@ -22,6 +27,7 @@ function readActiveDistrict() {
     } catch {
       return createDistrictSelection(rawDistrict);
     }
+
     if (typeof savedDistrict === "string") return createDistrictSelection(savedDistrict);
     if (savedDistrict?.id && savedDistrict?.name) {
       return { id: String(savedDistrict.id), name: String(savedDistrict.name) };
@@ -32,7 +38,7 @@ function readActiveDistrict() {
   return DEFAULT_DISTRICT;
 }
 
-export default function App() {
+function AuthorizedApp({ authSession, onSignOut }) {
   const [currentDistrict, setCurrentDistrict] = useState(readActiveDistrict);
   const [initialPkceCallback] = useState(() => (
     typeof window !== "undefined"
@@ -183,6 +189,8 @@ export default function App() {
         onTemplateChange={handleTemplateSelect}
         language={language}
         onLanguageChange={() => setLanguage((value) => value === "hi" ? "en" : "hi")}
+        accountEmail={authSession?.account?.email}
+        onSignOut={onSignOut}
       />
       <div className={`app-main-content ${sidebarOpen ? "has-sidebar" : "is-expanded"}`}>
         {activeView === "HOME" ? (
@@ -230,4 +238,19 @@ export default function App() {
       </div>
     </div>
   );
+}
+
+export default function App() {
+  const [authSession, setAuthSession] = useState(readPortalAuthSession);
+
+  if (!authSession) {
+    return <MicrosoftAccountAuthGate onAuthorized={setAuthSession} />;
+  }
+
+  const handleSignOut = () => {
+    clearPortalAuthSession();
+    setAuthSession(null);
+  };
+
+  return <AuthorizedApp authSession={authSession} onSignOut={handleSignOut} />;
 }

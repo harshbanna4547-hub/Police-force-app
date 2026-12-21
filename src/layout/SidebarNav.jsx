@@ -32,7 +32,9 @@ export default function SidebarNav({
   portalTemplate = "aurora",
   onTemplateChange,
   language,
-  onLanguageChange
+  onLanguageChange,
+  accountEmail,
+  onSignOut
 }) {
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
@@ -61,6 +63,8 @@ export default function SidebarNav({
         language={language}
         onLanguageChange={onLanguageChange}
         onOpenDistrictSwitcher={() => setSwitcherOpen(true)}
+        accountEmail={accountEmail}
+        onSignOut={onSignOut}
       />
       {switcherOpen && (
         <DistrictSwitcherModal

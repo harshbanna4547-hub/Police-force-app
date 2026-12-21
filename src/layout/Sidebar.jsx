@@ -25,7 +25,9 @@ export default function Sidebar({
   templateOptions = [],
   language = "hi",
   onLanguageChange,
-  onOpenDistrictSwitcher
+  onOpenDistrictSwitcher,
+  accountEmail,
+  onSignOut
 }) {
   const english = language === "en";
 
@@ -66,6 +68,14 @@ export default function Sidebar({
             >
               🔄 {english ? "Switch District" : "जिला बदलें"}
             </button>
+            {accountEmail && (
+              <div className="sidebar-account-row">
+                <span title={accountEmail}>🔐 {accountEmail}</span>
+                <button type="button" onClick={onSignOut} className="sidebar-signout-btn">
+                  {english ? "Sign out" : "लॉगआउट"}
+                </button>
+              </div>
+            )}
           </div>
         </section>
 

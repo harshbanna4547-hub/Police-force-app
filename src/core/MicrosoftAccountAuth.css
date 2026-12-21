@@ -1,0 +1,97 @@
+.ms-auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.28), transparent 34%),
+    radial-gradient(circle at 85% 80%, rgba(99, 102, 241, 0.24), transparent 36%),
+    #07193a;
+}
+
+.ms-auth-card {
+  width: min(420px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 28px 70px rgba(2, 6, 23, 0.42);
+  color: #0f172a;
+  text-align: center;
+}
+
+.ms-auth-logo {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.ms-auth-card h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.ms-auth-card p {
+  margin: 0;
+  color: #475569;
+}
+
+.ms-auth-account {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.ms-auth-login-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ms-auth-login-btn:hover {
+  background: #1d4ed8;
+}
+
+.ms-auth-error {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 0.86rem;
+}
+
+.ms-auth-card small {
+  color: #64748b;
+}
+
+.ms-auth-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #bfdbfe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: ms-auth-spin 0.8s linear infinite;
+}
+
+@keyframes ms-auth-spin {
+  to { transform: rotate(360deg); }
+}

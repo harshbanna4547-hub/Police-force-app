@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import process from "node:process";
 import { createOneDriveBackendBridge, matchesOneDriveAccessToken, normalizeOneDriveDistrict } from "../server/oneDriveBackendBridge.js";
+import { verifyMicrosoftAccountAccessToken } from "../server/microsoftAccountAuth.js";
 
 const MAX_BODY_BYTES = 4_000_000;
 
@@ -66,6 +67,7 @@ function decodeFileName(value) {
 
 export function createOneDriveSyncHandler({
   env = process.env,
+  verifyMicrosoftAccount = verifyMicrosoftAccountAccessToken,
   bridge = createOneDriveBackendBridge({
     env,
     refreshTokenFile: "/tmp/police-force-onedrive.refresh.token",
@@ -92,8 +94,45 @@ export function createOneDriveSyncHandler({
     const expectedToken = String(env.OFFICE_SERVER_TOKEN || "").trim();
     const authorization = String(getHeader(request, "authorization") || "");
     const candidateToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+    const url = getRequestUrl(request);
+    const action = url.searchParams.get("action");
+    const allowedAccountEmail = String(env.PORTAL_ALLOWED_ACCOUNT_EMAIL || "").trim();
 
-    if (!hasOneDriveEnv) {
+    if (request.method === "POST" && action === "verify_login") {
+      if (!allowedAccountEmail) {
+        return response.status(503).json({ error: "Microsoft account allowlist is not configured." });
+      }
+      try {
+        const account = await verifyMicrosoftAccount({
+          accessToken: candidateToken,
+          allowedEmail: allowedAccountEmail
+        });
+        return response.status(200).json({ authorized: true, account });
+      } catch (error) {
+        return response.status(error.status || 401).json({ error: error.message || "Microsoft account verification failed." });
+      }
+    }
+
+    if (request.method === "POST" && action === "exchange_token") {
+      if (expectedToken.length < 32) {
+        return response.status(503).json({ error: "Office Access Key is not configured." });
+      }
+      if (!matchesOneDriveAccessToken(candidateToken, expectedToken)) {
+        return response.status(401).json({ error: "Valid Office Access Key required." });
+      }
+    } else if (allowedAccountEmail) {
+      if (!hasOneDriveEnv) {
+        return response.status(503).json({ error: "OneDrive sync API is not configured." });
+      }
+      try {
+        await verifyMicrosoftAccount({
+          accessToken: candidateToken,
+          allowedEmail: allowedAccountEmail
+        });
+      } catch (error) {
+        return response.status(error.status || 401).json({ error: error.message || "Microsoft account verification failed." });
+      }
+    } else if (!hasOneDriveEnv) {
       if (expectedToken.length < 32) {
         return response.status(503).json({ error: "OneDrive sync API is not configured." });
       }
@@ -105,8 +144,6 @@ export function createOneDriveSyncHandler({
     }
 
     try {
-      const url = getRequestUrl(request);
-      const action = url.searchParams.get("action");
       if (request.method === "POST" && action === "exchange_token") {
         const body = await readJsonBody(request);
         const result = await bridge.exchangePkceCode({
@@ -184,7 +221,12 @@ export function createOneDriveSyncHandler({
   };
 }
 
-const handler = createOneDriveSyncHandler();
+const handler = createOneDriveSyncHandler({
+  env: {
+    ...process.env,
+    PORTAL_ALLOWED_ACCOUNT_EMAIL: process.env.PORTAL_ALLOWED_ACCOUNT_EMAIL || "harshbanna4547@gmail.com"
+  }
+});
 
 export const config = {
   api: {

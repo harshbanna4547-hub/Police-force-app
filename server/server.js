@@ -100,6 +100,7 @@ export function createApp({
   databaseFile = DEFAULT_DATABASE_FILE,
   maxBodySize = "50mb",
   frontendDirectory = FRONTEND_DIRECTORY,
+  portalAllowedAccountEmail = "",
   oneDriveBridge = createOneDriveBackendBridge(),
   oneDriveSyncBridge = createOneDriveBackendBridge({
     databasePathForDistrict: (district) => `PoliceForcePortal/${district}_master_db.json`
@@ -112,6 +113,7 @@ export function createApp({
   const app = express();
   app.disable("x-powered-by");
   app.use((request, response, next) => {
+    response.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
     const origin = request.headers.origin;
     if (!allowedOrigin(origin)) {
       response.status(403).json({ error: "LAN access is allowed only from local/private network origins." });
@@ -161,7 +163,11 @@ export function createApp({
   app.use(express.json({ limit: maxBodySize, strict: true }));
 
   app.all("/api/onedrive-sync", createOneDriveSyncHandler({
-    env: { ...process.env, OFFICE_SERVER_TOKEN: token },
+    env: {
+      ...process.env,
+      OFFICE_SERVER_TOKEN: token,
+      PORTAL_ALLOWED_ACCOUNT_EMAIL: portalAllowedAccountEmail
+    },
     bridge: oneDriveSyncBridge
   }));
 
@@ -371,7 +377,10 @@ async function startServer() {
   const { token, generated } = await loadOrCreateOfficeToken();
   const port = Number(process.env.PORT || 5050);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PORT must be a valid TCP port.");
-  const app = createApp({ token });
+  const app = createApp({
+    token,
+    portalAllowedAccountEmail: process.env.PORTAL_ALLOWED_ACCOUNT_EMAIL || "harshbanna4547@gmail.com"
+  });
   app.listen(port, "0.0.0.0", () => {
     console.info(`Office LAN server listening on 0.0.0.0:${port}`);
     console.info(`Health check: http://<GR-PC-IP>:${port}/api/health`);
