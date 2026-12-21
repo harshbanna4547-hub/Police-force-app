@@ -15,6 +15,76 @@
   box-shadow: var(--shadow-card);
 }
 
+.training-master-sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+}
+
+.training-master-sheet-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.training-master-sheet-copy > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.training-master-sheet-copy strong {
+  color: #1e3a8a;
+  font-size: 0.92rem;
+}
+
+.training-master-sheet-copy span {
+  color: #475569;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.training-master-sheet-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #dbeafe;
+  font-size: 1.2rem;
+}
+
+.training-master-upload-btn {
+  flex: 0 0 auto;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 10px;
+  background: #1d63dc;
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.training-master-upload-btn:hover:not(:disabled) {
+  background: #1e40af;
+}
+
+.training-master-upload-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 /* === PRIMARY 2-TAB BAR (मुख्य 2 टैब: Training एवं Nomination) === */
 .training-primary-tabs {
   display: flex;
@@ -451,6 +521,17 @@
 .training-detail-modal .training-add-form input {
   box-sizing: border-box;
   width: 100%;
+}
+
+@media (max-width: 560px) {
+  .training-master-sheet-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .training-master-upload-btn {
+    width: 100%;
+  }
 }
 
 @media print {

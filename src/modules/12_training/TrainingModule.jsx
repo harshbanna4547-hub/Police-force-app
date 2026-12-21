@@ -657,9 +657,9 @@ export default function TrainingModule({
     if (!onDirectExcelConnect || masterUploading) return;
     setMasterUploading(true);
     try {
-    await onDirectExcelConnect();
+      await onDirectExcelConnect();
     } finally {
-    setMasterUploading(false);
+      setMasterUploading(false);
     }
   };
 
