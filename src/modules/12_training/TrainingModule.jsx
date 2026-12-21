@@ -11,6 +11,7 @@ import {
   TRAINING_DOCUMENTS,
   TRAINING_LETTER_SETS
 } from "./trainingTemplates";
+import { extractTrainingLetterPdf } from "./trainingPdfParser";
 import {
   buildCourseWiseTrainingSummary,
   buildInstituteWiseTrainingSummary,
@@ -176,6 +177,8 @@ export default function TrainingModule({
   const [orderDate, setOrderDate] = useState("");
   const [saving, setSaving] = useState(false);
   const [masterUploading, setMasterUploading] = useState(false);
+  const [pdfParsing, setPdfParsing] = useState(false);
+  const [pdfImportStatus, setPdfImportStatus] = useState("");
 
   // [IGOT, WOMEN & DTC STATE]
   const [reportMonth, setReportMonth] = useState(new Date().toISOString().slice(0, 7));
@@ -690,6 +693,53 @@ export default function TrainingModule({
     }
   };
 
+  const handleTrainingPdfUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setPdfParsing(true);
+    setPdfImportStatus("");
+    try {
+      const parsed = await extractTrainingLetterPdf(file);
+      setDocumentType("NOMINATION_FORWARDING");
+      setLetterSet(parsed.letterSet);
+      setCourse(parsed.course || "");
+      setInstitute(parsed.institute || "");
+      setFromDate(parsed.fromDate || "");
+      setToDate(parsed.toDate || "");
+      setOfficeOrderNo(parsed.officeOrderNo || "");
+      setLetterDate(parsed.letterDate || new Date().toISOString().slice(0, 10));
+      setReferenceText(parsed.referenceText || "");
+      setRecipientText(parsed.recipientText || "");
+      setReportingTime(parsed.reportingTime || "10:00 AM");
+      setTrainingMode(parsed.trainingMode);
+
+      const query = parsed.employeeName || parsed.beltNo || "";
+      setEmployeeQuery(query);
+      const normalizedQuery = query.toLocaleLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/g, "");
+      const matchedEmployee = genderFilteredRecords.find((row) => {
+        const name = String(row.NAME || "").toLocaleLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/g, "");
+        const belt = String(row["BELT NO"] || row["BELT NO."] || row.BELT_NO || "");
+        return Boolean(normalizedQuery) && (
+          name === normalizedQuery
+          || name.includes(normalizedQuery)
+          || normalizedQuery.includes(name)
+          || belt === parsed.beltNo
+        );
+      });
+      setEmployee(matchedEmployee || null);
+      setPdfImportStatus(
+        parsed.detectedFields.length
+          ? `${english ? "PDF parsed" : "PDF पढ़ ली गई"}: ${parsed.detectedFields.join(", ")}`
+          : (english ? "PDF read, but fields were not recognized. Please fill the form." : "PDF पढ़ ली गई, लेकिन फ़ील्ड पहचान नहीं हुई। फ़ॉर्म भरें।")
+      );
+    } catch (error) {
+      setPdfImportStatus(`${english ? "PDF could not be read" : "PDF पढ़ी नहीं जा सकी"}: ${error.message}`);
+    } finally {
+      setPdfParsing(false);
+    }
+  };
+
   return (
     <div className="training-module">
       {/* === TOP UNIFIED MODULE HEADER TOOLBAR === */}
@@ -734,6 +784,18 @@ export default function TrainingModule({
           </button>
         </section>
       )}
+
+      <section className="training-pdf-import" aria-label={english ? "Import training letter PDF" : "प्रशिक्षण पत्र PDF आयात"}>
+        <div>
+          <strong>{english ? "Upload incoming training letter PDF" : "आने वाला प्रशिक्षण पत्र PDF अपलोड करें"}</strong>
+          <span>{english ? "The letter will be read and the form will be filled automatically." : "PDF पढ़कर फ़ॉर्म अपने-आप भर दिया जाएगा।"}</span>
+        </div>
+        <label className={`training-pdf-upload-btn${pdfParsing ? " is-loading" : ""}`}>
+          {pdfParsing ? (english ? "Reading PDF…" : "PDF पढ़ रहे हैं…") : (english ? "📄 Upload Letter PDF" : "📄 पत्र PDF अपलोड करें")}
+          <input type="file" accept=".pdf,application/pdf" onChange={handleTrainingPdfUpload} disabled={pdfParsing} />
+        </label>
+        {pdfImportStatus && <div role="status" className="training-pdf-status">{pdfImportStatus}</div>}
+      </section>
 
       {/* === PRIMARY 2 TABS: 1. TRAINING | 2. NOMINATION (Hidden in singleTabMode) === */}
       {!singleTabMode && (
