@@ -36,67 +36,67 @@ test("requires the configured Office Access Key before reading OneDrive data", a
     assert.equal(response.status, 401);
     assert.equal(readCount, 0);
   });
+});
 
-  test("requires the allowed Microsoft account before reading OneDrive data", async () => {
-    let readCount = 0;
-    const bridge = {
-      readDistrictDatabase: async () => {
-        readCount += 1;
-        return { district: "UDAIPUR", payload: {} };
-      }
-    };
-    const env = {
-      ONEDRIVE_CLIENT_ID: "client-id",
-      ONEDRIVE_REFRESH_TOKEN: "refresh-token",
-      PORTAL_ALLOWED_ACCOUNT_EMAIL: "harshbanna4547@gmail.com"
-    };
-    const verifyMicrosoftAccount = async ({ accessToken, allowedEmail }) => {
-      assert.equal(allowedEmail, env.PORTAL_ALLOWED_ACCOUNT_EMAIL);
-      if (accessToken !== "allowed-account-token") {
-        const error = new Error("This Microsoft account is not authorized.");
-        error.status = 403;
-        throw error;
-      }
-      return { email: allowedEmail, name: "Harsh" };
-    };
+test("requires the allowed Microsoft account before reading OneDrive data", async () => {
+  let readCount = 0;
+  const bridge = {
+    readDistrictDatabase: async () => {
+      readCount += 1;
+      return { district: "UDAIPUR", payload: {} };
+    }
+  };
+  const env = {
+    ONEDRIVE_CLIENT_ID: "client-id",
+    ONEDRIVE_REFRESH_TOKEN: "refresh-token",
+    PORTAL_ALLOWED_ACCOUNT_EMAIL: "harshbanna4547@gmail.com"
+  };
+  const verifyMicrosoftAccount = async ({ accessToken, allowedEmail }) => {
+    assert.equal(allowedEmail, env.PORTAL_ALLOWED_ACCOUNT_EMAIL);
+    if (accessToken !== "allowed-account-token") {
+      const error = new Error("This Microsoft account is not authorized.");
+      error.status = 403;
+      throw error;
+    }
+    return { email: allowedEmail, name: "Harsh" };
+  };
 
-    await withApi(bridge, env, async (url) => {
-      const denied = await fetch(`${url}?district=UDAIPUR`, {
-        headers: { Authorization: "Bearer wrong-account-token" }
-      });
-      assert.equal(denied.status, 403);
-      assert.equal(readCount, 0);
+  await withApi(bridge, env, async (url) => {
+    const denied = await fetch(`${url}?district=UDAIPUR`, {
+      headers: { Authorization: "Bearer wrong-account-token" }
+    });
+    assert.equal(denied.status, 403);
+    assert.equal(readCount, 0);
 
-      const allowed = await fetch(`${url}?district=UDAIPUR`, {
-        headers: { Authorization: "Bearer allowed-account-token" }
-      });
-      assert.equal(allowed.status, 200);
-      assert.equal(readCount, 1);
-    }, verifyMicrosoftAccount);
-  });
+    const allowed = await fetch(`${url}?district=UDAIPUR`, {
+      headers: { Authorization: "Bearer allowed-account-token" }
+    });
+    assert.equal(allowed.status, 200);
+    assert.equal(readCount, 1);
+  }, verifyMicrosoftAccount);
+});
 
-  test("verifies Microsoft account login through the protected API", async () => {
-    const env = {
-      PORTAL_ALLOWED_ACCOUNT_EMAIL: "harshbanna4547@gmail.com"
-    };
-    const verifyMicrosoftAccount = async ({ accessToken, allowedEmail }) => {
-      assert.equal(accessToken, "allowed-account-token");
-      assert.equal(allowedEmail, env.PORTAL_ALLOWED_ACCOUNT_EMAIL);
-      return { email: allowedEmail, name: "Harsh" };
-    };
+test("verifies Microsoft account login through the protected API", async () => {
+  const env = {
+    PORTAL_ALLOWED_ACCOUNT_EMAIL: "harshbanna4547@gmail.com"
+  };
+  const verifyMicrosoftAccount = async ({ accessToken, allowedEmail }) => {
+    assert.equal(accessToken, "allowed-account-token");
+    assert.equal(allowedEmail, env.PORTAL_ALLOWED_ACCOUNT_EMAIL);
+    return { email: allowedEmail, name: "Harsh" };
+  };
 
-    await withApi({}, env, async (url) => {
-      const response = await fetch(`${url}?action=verify_login`, {
-        method: "POST",
-        headers: { Authorization: "Bearer allowed-account-token" }
-      });
-      assert.equal(response.status, 200);
-      assert.deepEqual(await response.json(), {
-        authorized: true,
-        account: { email: env.PORTAL_ALLOWED_ACCOUNT_EMAIL, name: "Harsh" }
-      });
-    }, verifyMicrosoftAccount);
-  });
+  await withApi({}, env, async (url) => {
+    const response = await fetch(`${url}?action=verify_login`, {
+      method: "POST",
+      headers: { Authorization: "Bearer allowed-account-token" }
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      authorized: true,
+      account: { email: env.PORTAL_ALLOWED_ACCOUNT_EMAIL, name: "Harsh" }
+    });
+  }, verifyMicrosoftAccount);
 });
 
 test("serves district database reads and writes through the protected API", async () => {
