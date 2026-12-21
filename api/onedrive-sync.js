@@ -16,12 +16,12 @@ function makeRequestError(message, status = 400) {
   return error;
 }
 
-async function readRequestBuffer(request) {
+async function readRequestBuffer(request, maxBodyBytes) {
   if (Buffer.isBuffer(request.body)) return request.body;
   if (request.body instanceof Uint8Array) return Buffer.from(request.body);
   if (typeof request.body === "string") {
     const body = Buffer.from(request.body);
-    if (body.byteLength > MAX_BODY_BYTES) throw makeRequestError("Request body exceeds the 4 MB serverless limit.", 413);
+    if (body.byteLength > maxBodyBytes) throw makeRequestError("Request body exceeds the server transfer limit.", 413);
     return body;
   }
 
@@ -30,21 +30,21 @@ async function readRequestBuffer(request) {
   for await (const chunk of request) {
     const bytes = Buffer.from(chunk);
     totalBytes += bytes.byteLength;
-    if (totalBytes > MAX_BODY_BYTES) throw makeRequestError("Request body exceeds the 4 MB serverless limit.", 413);
+    if (totalBytes > maxBodyBytes) throw makeRequestError("Request body exceeds the server transfer limit.", 413);
     chunks.push(bytes);
   }
   return Buffer.concat(chunks, totalBytes);
 }
 
-async function readJsonBody(request) {
+async function readJsonBody(request, maxBodyBytes) {
   if (request.body && typeof request.body === "object" && !Buffer.isBuffer(request.body)) {
     const serialized = JSON.stringify(request.body);
-    if (Buffer.byteLength(serialized) > MAX_BODY_BYTES) {
-      throw makeRequestError("Request body exceeds the 4 MB serverless limit.", 413);
+    if (Buffer.byteLength(serialized) > maxBodyBytes) {
+      throw makeRequestError("Request body exceeds the server transfer limit.", 413);
     }
     return request.body;
   }
-  const body = await readRequestBuffer(request);
+  const body = await readRequestBuffer(request, maxBodyBytes);
   try {
     return JSON.parse(body.toString("utf8"));
   } catch {
@@ -69,6 +69,7 @@ export function createOneDriveSyncHandler({
   env = process.env,
   verifyMicrosoftAccount = verifyMicrosoftAccountAccessToken,
   allowLocalOneDriveBridge = false,
+  maxBodyBytes = MAX_BODY_BYTES,
   bridge = createOneDriveBackendBridge({
     env,
     refreshTokenFile: "/tmp/police-force-onedrive.refresh.token",
@@ -123,7 +124,7 @@ export function createOneDriveSyncHandler({
           accessToken: candidateToken,
           allowedEmail: allowedAccountEmail
         });
-        const body = await readJsonBody(request);
+        const body = await readJsonBody(request, maxBodyBytes);
         if (typeof bridge.storeRefreshToken !== "function") {
           return response.status(503).json({ error: "Local OneDrive token storage is unavailable." });
         }
@@ -166,7 +167,7 @@ export function createOneDriveSyncHandler({
 
     try {
       if (request.method === "POST" && action === "exchange_token") {
-        const body = await readJsonBody(request);
+        const body = await readJsonBody(request, maxBodyBytes);
         const result = await bridge.exchangePkceCode({
           code: body?.code,
           codeVerifier: body?.code_verifier,
@@ -187,8 +188,8 @@ export function createOneDriveSyncHandler({
         }
         if (resource === "database") {
           const database = await bridge.readDistrictDatabase(district);
-          if (Buffer.byteLength(JSON.stringify({ database })) > MAX_BODY_BYTES) {
-            throw makeRequestError("The district database exceeds the 4 MB serverless transfer limit.", 413);
+          if (Buffer.byteLength(JSON.stringify({ database })) > maxBodyBytes) {
+            throw makeRequestError("The district database exceeds the server transfer limit.", 413);
           }
           return response.status(200).json({ database });
         }
@@ -199,8 +200,8 @@ export function createOneDriveSyncHandler({
         if (resource === "storage-file") {
           const fileId = url.searchParams.get("fileId");
           const data = await bridge.downloadStorageFile(district, fileId);
-          if (data.byteLength > MAX_BODY_BYTES) {
-            throw makeRequestError("This file exceeds the 4 MB serverless transfer limit.", 413);
+          if (data.byteLength > maxBodyBytes) {
+            throw makeRequestError("This file exceeds the server transfer limit.", 413);
           }
           response.setHeader("Content-Type", "application/octet-stream");
           response.setHeader("Content-Length", data.byteLength);
@@ -210,7 +211,7 @@ export function createOneDriveSyncHandler({
       }
 
       if (resource === "database") {
-        const body = await readJsonBody(request);
+        const body = await readJsonBody(request, maxBodyBytes);
         if (!body?.payload || typeof body.payload !== "object" || Array.isArray(body.payload)) {
           throw makeRequestError("Database payload must be a JSON object.");
         }
@@ -218,12 +219,12 @@ export function createOneDriveSyncHandler({
         return response.status(200).json(result);
       }
       if (resource === "active-devices") {
-        const body = await readJsonBody(request);
+        const body = await readJsonBody(request, maxBodyBytes);
         const devices = await bridge.upsertActiveDevice(district, body?.device);
         return response.status(200).json({ devices });
       }
       if (resource === "storage") {
-        const data = await readRequestBuffer(request);
+        const data = await readRequestBuffer(request, maxBodyBytes);
         const result = await bridge.uploadStorageFile(district, {
           fileName: decodeFileName(getHeader(request, "x-file-name")),
           contentType: getHeader(request, "x-file-type") || getHeader(request, "content-type"),

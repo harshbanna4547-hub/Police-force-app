@@ -171,6 +171,7 @@ export function createApp({
       PORTAL_ALLOWED_ACCOUNT_EMAIL: portalAllowedAccountEmail
     },
     allowLocalOneDriveBridge: true,
+    maxBodyBytes: 250 * 1024 * 1024,
     bridge: oneDriveSyncBridge
   }));
 
