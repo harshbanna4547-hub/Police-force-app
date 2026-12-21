@@ -113,6 +113,26 @@ export function createOneDriveSyncHandler({
       }
     }
 
+    if (request.method === "POST" && action === "store_refresh_token") {
+      if (!allowedAccountEmail) {
+        return response.status(503).json({ error: "Microsoft account allowlist is not configured." });
+      }
+      try {
+        const account = await verifyMicrosoftAccount({
+          accessToken: candidateToken,
+          allowedEmail: allowedAccountEmail
+        });
+        const body = await readJsonBody(request);
+        if (typeof bridge.storeRefreshToken !== "function") {
+          return response.status(503).json({ error: "Local OneDrive token storage is unavailable." });
+        }
+        await bridge.storeRefreshToken(body?.refresh_token);
+        return response.status(200).json({ stored: true, account });
+      } catch (error) {
+        return response.status(error.status || 401).json({ error: error.message || "Refresh token storage failed." });
+      }
+    }
+
     if (request.method === "POST" && action === "exchange_token") {
       if (expectedToken.length < 32) {
         return response.status(503).json({ error: "Office Access Key is not configured." });

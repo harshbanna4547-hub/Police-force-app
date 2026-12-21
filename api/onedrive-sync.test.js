@@ -91,6 +91,36 @@ test("verifies Microsoft account login through the protected API", async () => {
       method: "POST",
       headers: { Authorization: "Bearer allowed-account-token" }
     });
+
+    test("stores a Microsoft refresh token for the local OneDrive server", async () => {
+      let storedToken = "";
+      const env = {
+        PORTAL_ALLOWED_ACCOUNT_EMAIL: "harshbanna4547@gmail.com"
+      };
+      const verifyMicrosoftAccount = async () => ({
+        email: env.PORTAL_ALLOWED_ACCOUNT_EMAIL,
+        name: "Harsh"
+      });
+      const bridge = {
+        storeRefreshToken: async (refreshToken) => {
+          storedToken = refreshToken;
+          return { connected: true };
+        }
+      };
+
+      await withApi(bridge, env, async (url) => {
+        const response = await fetch(`${url}?action=store_refresh_token`, {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer allowed-account-token",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ refresh_token: "refresh-token" })
+        });
+        assert.equal(response.status, 200);
+        assert.equal(storedToken, "refresh-token");
+      }, verifyMicrosoftAccount);
+    });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
       authorized: true,

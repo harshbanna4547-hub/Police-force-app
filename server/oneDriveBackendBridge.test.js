@@ -32,6 +32,7 @@ test("refreshes the Microsoft token and reads/writes district JSON through Graph
         refresh_token: "rotated-refresh-token",
         expires_in: 3600
       });
+
     }
     if (requestUrl.includes("/root:/PoliceForcePortal/CHITTORGARH/CHITTORGARH_db.json:/content")) {
       if (options.method === "PUT") {
@@ -69,6 +70,22 @@ test("refreshes the Microsoft token and reads/writes district JSON through Graph
     assert.equal(env.ONEDRIVE_REFRESH_TOKEN, "rotated-refresh-token");
     assert.equal(await readFile(refreshTokenFile, "utf8"), "rotated-refresh-token\n");
     assert.ok(graphCalls.some((call) => call.method === "PUT" && call.url.includes("_db.json:/content")));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("stores a refresh token for permanent local OneDrive sync", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "police-onedrive-store-"));
+  const refreshTokenFile = path.join(directory, "onedrive.refresh.token");
+  try {
+    const bridge = createOneDriveBackendBridge({
+      env: { ONEDRIVE_CLIENT_ID: "test-client" },
+      refreshTokenFile,
+      fetchImpl: async () => ({ ok: true, json: async () => ({}) })
+    });
+    await bridge.storeRefreshToken("permanent-refresh-token");
+    assert.equal(await readFile(refreshTokenFile, "utf8"), "permanent-refresh-token\n");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

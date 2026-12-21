@@ -19,6 +19,7 @@ const DATA_DIRECTORY = path.join(SERVER_DIRECTORY, "data");
 const DEFAULT_DATABASE_FILE = path.join(DATA_DIRECTORY, "chittorgarh_db.json");
 const TOKEN_FILE = path.join(DATA_DIRECTORY, "office_access.token");
 const FRONTEND_DIRECTORY = path.resolve(SERVER_DIRECTORY, "..", "dist");
+const MICROSOFT_PUBLIC_CLIENT_ID = "ca7693ab-ea97-48d0-b764-99d29312b13d";
 
 function isPrivateLanAddress(hostname) {
   const normalized = hostname.toLowerCase();
@@ -106,6 +107,7 @@ export function createApp({
     databasePathForDistrict: (district) => `PoliceForcePortal/${district}_master_db.json`
   })
 } = {}) {
+  process.env.ONEDRIVE_CLIENT_ID ||= MICROSOFT_PUBLIC_CLIENT_ID;
   if (typeof token !== "string" || token.length < 32) {
     throw new Error("A 32-character Office Access Key is required to start the LAN API.");
   }

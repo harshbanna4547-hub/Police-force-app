@@ -12,7 +12,7 @@ export const PORTAL_AUTH_SESSION_KEY = "police_portal_microsoft_auth";
 export const PORTAL_ALLOWED_ACCOUNT_EMAIL = String(
   import.meta.env.VITE_PORTAL_ALLOWED_ACCOUNT_EMAIL || "harshbanna4547@gmail.com"
 ).trim().toLowerCase();
-export const PORTAL_LOGIN_SCOPES = "openid profile email User.Read";
+export const PORTAL_LOGIN_SCOPES = "openid profile email offline_access Files.ReadWrite User.Read";
 
 const inFlightLogins = new Map();
 
@@ -104,7 +104,7 @@ export async function exchangePortalMicrosoftLoginCode(code, codeVerifier) {
     if (!response.ok || !data.access_token) {
       throw new Error(data.error_description || data.error || "Microsoft login could not be completed.");
     }
-    return data.access_token;
+    return data;
   })();
 
   inFlightLogins.set(cacheKey, exchangePromise);
@@ -124,14 +124,32 @@ export async function verifyPortalMicrosoftLogin(accessToken) {
   if (!response.ok || !data.authorized) {
     throw new Error(data.error || "Microsoft account is not authorized.");
   }
+
+  async function storePortalRefreshToken(accessToken, refreshToken) {
+    if (!refreshToken) return false;
+    const response = await fetch("/api/onedrive-sync?action=store_refresh_token", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ refresh_token: refreshToken })
+    });
+    if (response.status === 404 || response.status === 503) return false;
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "OneDrive refresh token could not be stored.");
+    return true;
+  }
   return data.account;
 }
 
 export async function completePortalMicrosoftLogin(code) {
   const codeVerifier = readSessionStorage(PKCE_VERIFIER_STORAGE_KEY);
   if (!codeVerifier) throw new Error("Microsoft login session expired. Please try again.");
-  const accessToken = await exchangePortalMicrosoftLoginCode(code, codeVerifier);
+  const tokenResult = await exchangePortalMicrosoftLoginCode(code, codeVerifier);
+  const accessToken = tokenResult.access_token;
   const account = await verifyPortalMicrosoftLogin(accessToken);
+  await storePortalRefreshToken(accessToken, tokenResult.refresh_token);
   const session = { accessToken, account };
   savePortalAuthSession(session);
   clearPortalAuthSession();
