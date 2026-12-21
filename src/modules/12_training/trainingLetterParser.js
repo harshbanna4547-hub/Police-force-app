@@ -64,7 +64,7 @@ function extractInstitute(text) {
 
 function extractDateRange(text) {
   const datePattern = "(?:\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4})";
-  const range = text.match(new RegExp(`(${datePattern})\\s*(?:से|to|through|–|-|—)\\s*(${datePattern})`, "i"));
+  const range = text.match(new RegExp(`(${datePattern})\\s*(?:से|to|through)\\s*(${datePattern})`, "i"));
   if (range) return { fromDate: normalizeDate(range[1]), toDate: normalizeDate(range[2]) };
   const dates = [...text.matchAll(new RegExp(datePattern, "g"))].map((match) => normalizeDate(match[0])).filter(Boolean);
   return { fromDate: dates[0] || "", toDate: dates[1] || dates[0] || "" };
