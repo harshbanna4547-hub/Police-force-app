@@ -6,10 +6,15 @@ import { createOneDriveSyncHandler } from "./onedrive-sync.js";
 
 const officeToken = "office-access-token-123456789012345";
 
-async function withApi(bridge, env, run, verifyMicrosoftAccount) {
+async function withApi(bridge, env, run, verifyMicrosoftAccount, allowLocalOneDriveBridge = false) {
   const app = express();
   app.use(express.raw({ type: () => true, limit: "5mb" }));
-  app.all("/api/onedrive-sync", createOneDriveSyncHandler({ bridge, env, verifyMicrosoftAccount }));
+  app.all("/api/onedrive-sync", createOneDriveSyncHandler({
+    bridge,
+    env,
+    verifyMicrosoftAccount,
+    allowLocalOneDriveBridge
+  }));
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const address = server.address();
@@ -64,6 +69,26 @@ test("requires the allowed Microsoft account before reading OneDrive data", asyn
   await withApi(bridge, env, async (url) => {
     const denied = await fetch(`${url}?district=UDAIPUR`, {
       headers: { Authorization: "Bearer wrong-account-token" }
+    });
+
+    test("allows the local OneDrive bridge after account verification", async () => {
+      const env = {
+        PORTAL_ALLOWED_ACCOUNT_EMAIL: "harshbanna4547@gmail.com"
+      };
+      const bridge = {
+        readDistrictDatabase: async () => ({ district: "UDAIPUR", payload: {} })
+      };
+      const verifyMicrosoftAccount = async () => ({
+        email: env.PORTAL_ALLOWED_ACCOUNT_EMAIL,
+        name: "Harsh"
+      });
+
+      await withApi(bridge, env, async (url) => {
+        const response = await fetch(`${url}?district=UDAIPUR`, {
+          headers: { Authorization: "Bearer allowed-account-token" }
+        });
+        assert.equal(response.status, 200);
+      }, verifyMicrosoftAccount, true);
     });
     assert.equal(denied.status, 403);
     assert.equal(readCount, 0);

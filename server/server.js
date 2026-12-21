@@ -170,6 +170,7 @@ export function createApp({
       OFFICE_SERVER_TOKEN: token,
       PORTAL_ALLOWED_ACCOUNT_EMAIL: portalAllowedAccountEmail
     },
+    allowLocalOneDriveBridge: true,
     bridge: oneDriveSyncBridge
   }));
 

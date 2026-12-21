@@ -68,6 +68,7 @@ function decodeFileName(value) {
 export function createOneDriveSyncHandler({
   env = process.env,
   verifyMicrosoftAccount = verifyMicrosoftAccountAccessToken,
+  allowLocalOneDriveBridge = false,
   bridge = createOneDriveBackendBridge({
     env,
     refreshTokenFile: "/tmp/police-force-onedrive.refresh.token",
@@ -141,7 +142,7 @@ export function createOneDriveSyncHandler({
         return response.status(401).json({ error: "Valid Office Access Key required." });
       }
     } else if (allowedAccountEmail) {
-      if (!hasOneDriveEnv) {
+      if (!hasOneDriveEnv && !allowLocalOneDriveBridge) {
         return response.status(503).json({ error: "OneDrive sync API is not configured." });
       }
       try {
