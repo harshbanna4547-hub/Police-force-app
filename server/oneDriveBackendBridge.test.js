@@ -86,6 +86,8 @@ test("stores a refresh token for permanent local OneDrive sync", async () => {
     });
     await bridge.storeRefreshToken("permanent-refresh-token");
     assert.equal(await readFile(refreshTokenFile, "utf8"), "permanent-refresh-token\n");
+    await bridge.storeRefreshToken("rotated-refresh-token");
+    assert.equal(await readFile(refreshTokenFile, "utf8"), "rotated-refresh-token\n");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

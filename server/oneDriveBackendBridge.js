@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -114,14 +114,11 @@ export function createOneDriveBackendBridge({
 
   async function persistRefreshToken(refreshToken) {
     await mkdir(path.dirname(refreshTokenFile), { recursive: true });
-    const temporaryFile = `${refreshTokenFile}.${randomBytes(12).toString("hex")}.tmp`;
-    try {
-      await writeFile(temporaryFile, `${refreshToken}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
-      await rename(temporaryFile, refreshTokenFile);
-    } catch (error) {
-      await rm(temporaryFile, { force: true });
-      throw error;
-    }
+    await writeFile(refreshTokenFile, `${refreshToken}\n`, {
+      encoding: "utf8",
+      flag: "w",
+      mode: 0o600
+    });
     env.ONEDRIVE_REFRESH_TOKEN = refreshToken;
   }
 
