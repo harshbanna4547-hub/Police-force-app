@@ -125,22 +125,23 @@ export async function verifyPortalMicrosoftLogin(accessToken) {
     throw new Error(data.error || "Microsoft account is not authorized.");
   }
 
-  async function storePortalRefreshToken(accessToken, refreshToken) {
-    if (!refreshToken) return false;
-    const response = await fetch("/api/onedrive-sync?action=store_refresh_token", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ refresh_token: refreshToken })
-    });
-    if (response.status === 404 || response.status === 503) return false;
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "OneDrive refresh token could not be stored.");
-    return true;
-  }
   return data.account;
+}
+
+async function storePortalRefreshToken(accessToken, refreshToken) {
+  if (!refreshToken) return false;
+  const response = await fetch("/api/onedrive-sync?action=store_refresh_token", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ refresh_token: refreshToken })
+  });
+  if (response.status === 404 || response.status === 503) return false;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "OneDrive refresh token could not be stored.");
+  return true;
 }
 
 export async function completePortalMicrosoftLogin(code) {

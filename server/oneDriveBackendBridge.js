@@ -518,14 +518,6 @@ export function createOneDriveBackendBridge({
       throw makeError("Missing required PKCE token exchange parameters (code, code_verifier, redirect_uri, client_id).", 400);
     }
 
-    async function storeRefreshToken(refreshToken) {
-      const token = String(refreshToken || "").trim();
-      if (!token) throw makeError("Microsoft refresh token is required.", 400);
-      await persistRefreshToken(token);
-      accessToken = "";
-      accessTokenExpiresAt = 0;
-      return { connected: true };
-    }
     const body = new URLSearchParams({
       client_id: resolvedClientId,
       grant_type: "authorization_code",
@@ -551,6 +543,15 @@ export function createOneDriveBackendBridge({
       expires_in: result.expires_in,
       scope: result.scope
     };
+  }
+
+  async function storeRefreshToken(refreshToken) {
+    const token = String(refreshToken || "").trim();
+    if (!token) throw makeError("Microsoft refresh token is required.", 400);
+    await persistRefreshToken(token);
+    accessToken = "";
+    accessTokenExpiresAt = 0;
+    return { connected: true };
   }
 
   return {
