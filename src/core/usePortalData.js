@@ -962,7 +962,19 @@ export default function usePortalData({ districtId = "", districtName = "" } = {
         input.type = "file";
         input.accept = ".xlsx,.xls";
         file = await new Promise((resolve) => {
-          input.onchange = (event) => resolve(event.target.files?.at(0) || null);
+          let settled = false;
+          const finish = (selectedFile) => {
+            if (settled) return;
+            settled = true;
+            window.removeEventListener("focus", handleWindowFocus);
+            resolve(selectedFile || null);
+          };
+          const handleWindowFocus = () => {
+            window.setTimeout(() => finish(null), 400);
+          };
+          input.onchange = (event) => finish(event.target.files?.[0] || null);
+          input.oncancel = () => finish(null);
+          window.addEventListener("focus", handleWindowFocus, { once: true });
           input.click();
         });
       }
